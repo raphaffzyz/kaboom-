@@ -153,7 +153,7 @@
 
           <div class="settings-card">
             <h3>Modo admin</h3>
-            <p class="muted small">Para entrar de novo no modo admin, toque 5 vezes no logo do app.</p>
+            <p class="muted small">Para entrar de novo no modo admin, toque 5 vezes no logo do app. O login é verificado pelo <code>admin.json</code> do repositório: limpar os dados do site não cria um novo acesso.</p>
             <div class="settings-actions">
               <button class="btn" id="exitAdminBtn">Sair do modo admin</button>
               <button class="btn ghost" id="clearCollectedBtn">Limpar coletados</button>
@@ -265,11 +265,15 @@
       </header>
       <div class="sheet-body">
         <label class="field">
-          <span>PIN de administrador</span>
-          <input id="adminPin" type="password" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="off" />
+          <span>Usuário</span>
+          <input id="adminUser" type="text" autocapitalize="off" spellcheck="false" autocomplete="username" />
         </label>
-        <button class="btn primary big" id="adminPinBtn">Entrar</button>
-        <p class="muted small" id="adminPinNote"></p>
+        <label class="field">
+          <span>Senha</span>
+          <input id="adminPassword" type="password" autocomplete="current-password" />
+        </label>
+        <button class="btn primary big" id="adminLoginBtn">Entrar</button>
+        <p class="muted small" id="adminLoginNote"></p>
       </div>
     </section>
 

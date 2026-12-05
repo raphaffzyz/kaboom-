@@ -18,7 +18,6 @@ const DEFAULT_SETTINGS = {
   lastPull: null,
   lastPush: null,
   mode: "public",
-  adminPinHash: "",
   collected: {},
   github: {
     rawUrl: "https://raw.githubusercontent.com/raphaffzyz/kaboom-/main/links.json",
@@ -381,47 +380,79 @@ function openActions(id) {
   openSheet("actionsSheet");
 }
 
-async function hashPin(pin) {
-  const data = new TextEncoder().encode("linkloot-pin-v1:" + pin);
-  if (crypto.subtle) {
-    const digest = await crypto.subtle.digest("SHA-256", data);
-    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+function adminConfigUrl() {
+  const raw = state.settings.github.rawUrl || "";
+  return raw ? raw.replace(/[^/]*$/, "admin.json") : "";
+}
+
+async function fetchAdminConfig() {
+  const url = adminConfigUrl();
+  if (!url) return null;
+  try {
+    const separator = url.includes("?") ? "&" : "?";
+    const response = await fetch(url + separator + "_=" + Date.now(), { cache: "no-store" });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (error) {
+    return null;
   }
-  let hash = 0;
-  for (const byte of data) hash = (hash * 31 + byte) >>> 0;
-  return "fallback-" + hash.toString(16);
+}
+
+function hexToBytes(hex) {
+  return Uint8Array.from((hex.match(/../g) || []).map((pair) => parseInt(pair, 16)));
+}
+
+async function deriveHash(password, saltHex, iterations) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: hexToBytes(saltHex), iterations, hash: "SHA-256" },
+    key,
+    256
+  );
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function openAdminSheet() {
-  const hasPin = !!state.settings.adminPinHash;
-  $("#adminSheetTitle").textContent = hasPin ? "Entrar como admin" : "Criar PIN de admin";
-  $("#adminPinBtn").textContent = hasPin ? "Entrar" : "Criar e entrar";
-  $("#adminPinNote").textContent = hasPin
-    ? "Esqueceu o PIN? Limpe os dados do site no navegador (apaga favoritos e coletados deste aparelho)."
-    : "O PIN protege a interface neste aparelho. A proteção real dos links é o token do GitHub.";
-  $("#adminPin").value = "";
+  $("#adminUser").value = "";
+  $("#adminPassword").value = "";
+  $("#adminLoginNote").textContent =
+    "O login é verificado pelo admin.json do repositório. Limpar os dados do site não cria um novo login.";
   openSheet("adminSheet");
-  setTimeout(() => $("#adminPin").focus(), 250);
+  setTimeout(() => $("#adminUser").focus(), 250);
 }
 
-async function submitAdminPin() {
-  const pin = $("#adminPin").value.trim();
-  if (pin.length < 4) {
-    toast("Use pelo menos 4 dígitos");
+async function submitAdminLogin() {
+  const user = $("#adminUser").value.trim();
+  const password = $("#adminPassword").value;
+  if (!user || !password) {
+    toast("Preencha usuário e senha");
     return;
   }
-  const hash = await hashPin(pin);
-  if (!state.settings.adminPinHash) {
-    state.settings.adminPinHash = hash;
-  } else if (hash !== state.settings.adminPinHash) {
-    toast("PIN incorreto");
+  if (!crypto.subtle) {
+    toast("Este navegador não suporta a verificação de login");
     return;
   }
-  state.settings.mode = "admin";
-  save();
-  closeSheets();
-  renderAll();
-  toast("Modo admin ativado");
+  const config = await fetchAdminConfig();
+  if (!config || !config.salt || !config.hash) {
+    toast("Não consegui verificar o login (conexão ou admin.json)");
+    return;
+  }
+  const hash = await deriveHash(password, config.salt, Number(config.iterations) || 210000);
+  if (user === config.user && hash === config.hash) {
+    state.settings.mode = "admin";
+    save();
+    closeSheets();
+    renderAll();
+    toast("Modo admin ativado");
+  } else {
+    toast("Usuário ou senha incorretos");
+  }
 }
 
 let toastTimer;
@@ -733,11 +764,11 @@ function init() {
     }
   });
 
-  $("#adminPinBtn").addEventListener("click", submitAdminPin);
-  $("#adminPin").addEventListener("keydown", (event) => {
+  $("#adminLoginBtn").addEventListener("click", submitAdminLogin);
+  $("#adminPassword").addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      submitAdminPin();
+      submitAdminLogin();
     }
   });
 
