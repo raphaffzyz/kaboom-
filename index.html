@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>LinkLoot</title>
+    <meta name="theme-color" content="#0a0c13" />
+    <meta name="description" content="Guarda e organiza os links de prêmios do jogo, com sincronização no GitHub." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mascot">
+            <img src="./icons/cloud.svg" alt="" width="34" height="22" />
+          </div>
+          <div class="brand-text">
+            <h1>LinkLoot</h1>
+            <p id="gameNameLabel">Meu Jogo</p>
+          </div>
+        </div>
+        <button class="icon-btn" id="syncBtn" aria-label="Sincronizar agora" title="Sincronizar agora">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+      </header>
+
+      <main id="main">
+        <section class="view" id="view-links">
+          <div class="stats" id="stats"></div>
+
+          <div class="searchbar">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="searchInput" type="search" placeholder="Buscar prêmio, link ou tag…" autocomplete="off" />
+            <button id="clearSearch" class="clear hidden" aria-label="Limpar busca">×</button>
+          </div>
+
+          <div class="chips" id="filterChips"></div>
+
+          <div class="link-list" id="linkList"></div>
+
+          <div class="empty hidden" id="emptyState">
+            <img src="./icons/cloud.svg" alt="" width="90" height="58" />
+            <h2 id="emptyTitle">Nenhum link por aqui</h2>
+            <p id="emptyText">Compartilhe um post do Facebook para este app ou toque no + para adicionar um link de prêmio.</p>
+            <button class="btn primary" id="emptyAddBtn">Adicionar link</button>
+          </div>
+        </section>
+
+        <section class="view hidden" id="view-cloud">
+          <div class="page-head">
+            <h2>Nuvem</h2>
+            <p>Seus links sincronizados pelo GitHub.</p>
+          </div>
+
+          <div class="sync-card">
+            <div class="sync-status">
+              <span class="dot" id="syncDot"></span>
+              <div>
+                <strong id="syncStatusTitle">Não configurado</strong>
+                <p id="syncStatusText">Configure o repositório em Ajustes.</p>
+              </div>
+            </div>
+            <div class="sync-meta" id="syncMeta"></div>
+            <div class="sync-actions">
+              <button class="btn primary" id="pullBtn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+                Baixar agora
+              </button>
+              <button class="btn" id="pushBtn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V5"/><path d="m7 10 5-5 5 5"/><path d="M4 19h16"/></svg>
+                Publicar
+              </button>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <h3>Como funciona</h3>
+            <ol class="steps">
+              <li><span>1</span>O arquivo <code>links.json</code> fica no seu repositório do GitHub.</li>
+              <li><span>2</span>Ao abrir o app, ele baixa os links novos automaticamente.</li>
+              <li><span>3</span>Quem recebe os links pode publicar a lista atualizada com um toque.</li>
+              <li><span>4</span>Compartilhar um post do Facebook para o app também adiciona o link na hora.</li>
+            </ol>
+          </div>
+
+          <details class="info-card help">
+            <summary>Publicar o app no GitHub Pages</summary>
+            <p>Crie um repositório, envie os arquivos desta pasta e ative o GitHub Pages nas configurações do repositório (branch principal, pasta raiz). O app abrirá em <code>https://SEU-USUARIO.github.io/SEU-REPO/</code>.</p>
+            <p>Para instalar no Android: abra esse endereço no Chrome e use “Adicionar à tela inicial”. O compartilhamento do Facebook passa a mostrar o LinkLoot na lista de apps.</p>
+          </details>
+        </section>
+
+        <section class="view hidden" id="view-settings">
+          <div class="page-head">
+            <h2>Ajustes</h2>
+            <p>Personalize o app e a sincronização.</p>
+          </div>
+
+          <div class="settings-card">
+            <h3>Jogo</h3>
+            <label class="field">
+              <span>Nome do jogo</span>
+              <input id="sGameName" type="text" placeholder="Meu Jogo" maxlength="40" />
+            </label>
+          </div>
+
+          <div class="settings-card">
+            <h3>GitHub</h3>
+            <label class="field">
+              <span>URL raw do links.json</span>
+              <input id="sRawUrl" type="url" placeholder="https://raw.githubusercontent.com/usuario/repo/main/links.json" autocapitalize="off" spellcheck="false" />
+              <small>A lista é baixada deste endereço.</small>
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>Usuário / organização</span>
+                <input id="sOwner" type="text" placeholder="usuario" autocapitalize="off" spellcheck="false" />
+              </label>
+              <label class="field">
+                <span>Repositório</span>
+                <input id="sRepo" type="text" placeholder="meu-repo" autocapitalize="off" spellcheck="false" />
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>Branch</span>
+                <input id="sBranch" type="text" placeholder="main" autocapitalize="off" spellcheck="false" />
+              </label>
+              <label class="field">
+                <span>Arquivo</span>
+                <input id="sPath" type="text" placeholder="links.json" autocapitalize="off" spellcheck="false" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Token de acesso (para publicar)</span>
+              <div class="secret">
+                <input id="sToken" type="password" placeholder="github_pat_…" autocapitalize="off" spellcheck="false" />
+                <button class="icon-btn" id="toggleToken" type="button" aria-label="Mostrar token">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                </button>
+              </div>
+              <small>Token fine-grained com permissão de leitura e escrita em Contents. Ele fica só neste aparelho.</small>
+            </label>
+            <label class="switch-row">
+              <span>Baixar links novos ao abrir</span>
+              <input id="sAutoPull" type="checkbox" class="switch" />
+            </label>
+          </div>
+
+          <div class="settings-card">
+            <h3>Dados</h3>
+            <div class="settings-actions">
+              <button class="btn" id="exportBtn">Exportar backup</button>
+              <button class="btn" id="importBtn">Importar backup</button>
+              <input type="file" id="importFile" accept="application/json" class="hidden" />
+            </div>
+            <button class="btn danger ghost" id="resetBtn">Apagar todos os links</button>
+          </div>
+
+          <div class="settings-card">
+            <h3>App</h3>
+            <button class="btn" id="installBtn" hidden>Instalar na tela inicial</button>
+            <p class="muted small" id="installHint">No Chrome do Android: menu ⋮ → “Adicionar à tela inicial”.</p>
+            <p class="muted small">LinkLoot · feito pela cl0udly · funciona offline.</p>
+          </div>
+        </section>
+      </main>
+
+      <nav class="tabbar" id="tabbar">
+        <button class="tab active" data-view="links">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 5-8 5-8-5 8-5Z"/><path d="m4 13 8 5 8-5"/></svg>
+          <span>Links</span>
+        </button>
+        <button class="tab" data-view="cloud">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.9-8.9A6 6 0 0 1 18 8.5 4 4 0 0 1 17.5 18H7Z"/></svg>
+          <span>Nuvem</span>
+        </button>
+        <button class="tab" data-view="settings">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.36.6 1 1 1.7 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
+          <span>Ajustes</span>
+        </button>
+      </nav>
+
+      <button class="fab" id="fabAdd" aria-label="Adicionar link">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+
+    <div class="sheet-backdrop hidden" id="sheetBackdrop"></div>
+
+    <section class="sheet hidden" id="addSheet" role="dialog" aria-modal="true" aria-labelledby="addSheetTitle">
+      <div class="sheet-grip"></div>
+      <header class="sheet-head">
+        <h2 id="addSheetTitle">Novo link</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Fechar">×</button>
+      </header>
+      <form id="linkForm" class="sheet-body">
+        <label class="field">
+          <span>Link do prêmio</span>
+          <input id="fUrl" type="url" inputmode="url" placeholder="https://www.facebook.com/..." autocapitalize="off" spellcheck="false" required />
+        </label>
+        <label class="field">
+          <span>Prêmio / título</span>
+          <input id="fTitle" type="text" placeholder="Ex.: 100 moedas grátis" maxlength="80" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Validade</span>
+            <input id="fExpires" type="date" />
+          </label>
+          <label class="field">
+            <span>Tipo</span>
+            <select id="fTag">
+              <option value="Prêmio">Prêmio</option>
+              <option value="Código">Código</option>
+              <option value="Moedas">Moedas</option>
+              <option value="Item">Item</option>
+              <option value="Evento">Evento</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Notas</span>
+          <textarea id="fNotes" rows="2" placeholder="Como resgatar, requisitos…" maxlength="300"></textarea>
+        </label>
+        <input type="hidden" id="fId" />
+        <button class="btn primary big" type="submit" id="saveBtn">Salvar link</button>
+      </form>
+    </section>
+
+    <section class="sheet hidden" id="actionsSheet" role="dialog" aria-modal="true" aria-label="Ações do link">
+      <div class="sheet-grip"></div>
+      <header class="sheet-head">
+        <h2 id="actionsTitle">Link</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Fechar">×</button>
+      </header>
+      <div class="sheet-body actions-list">
+        <button class="action" data-action="open">Abrir link</button>
+        <button class="action" data-action="edit">Editar</button>
+        <button class="action" data-action="share">Compartilhar</button>
+        <button class="action" data-action="copy">Copiar link</button>
+        <button class="action danger" data-action="delete">Excluir</button>
+      </div>
+    </section>
+
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
