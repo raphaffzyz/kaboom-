@@ -1244,3 +1244,7 @@ code {
 body:not(.admin-mode) .admin-only {
   display: none !important;
 }
+
+.link-card.is-collected {
+  opacity: 0.72;
+}
