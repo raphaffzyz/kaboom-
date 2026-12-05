@@ -1,19 +1,18 @@
 {
-  "updatedAt": "2026-12-05T04:11:45.126117+00:00",
-  "game": "Coin Master",
+  "updatedAt": "2026-12-05T04:23:48.617Z",
+  "game": "CM",
   "links": [
     {
       "id": "850c3584-479b-4014-833a-8bcf421fbc3c",
       "url": "https://rewards.coinmaster.com/rewards/rewards.html?c=pe_CHATBEBzngm_20261204",
-      "title": "Coin Master · prêmio",
+      "title": "150 Giros",
       "notes": "Adicionado automaticamente pelo monitor.",
       "tag": "Prêmio",
       "expiresAt": "2026-12-07",
       "status": "active",
       "favorite": false,
-      "origin": "auto",
       "addedAt": "2026-12-05T04:06:22.782890+00:00",
-      "updatedAt": "2026-12-05T04:06:22.782890+00:00"
+      "updatedAt": "2026-12-05T04:23:16.068Z"
     },
     {
       "id": "0be9bab3-c9c1-4053-aea1-e4addc684590",
@@ -24,7 +23,6 @@
       "expiresAt": "2026-12-07",
       "status": "active",
       "favorite": false,
-      "origin": "auto",
       "addedAt": "2026-12-05T04:06:22.782890+00:00",
       "updatedAt": "2026-12-05T04:06:22.782890+00:00"
     },
@@ -37,7 +35,6 @@
       "expiresAt": "2026-12-07",
       "status": "active",
       "favorite": false,
-      "origin": "auto",
       "addedAt": "2026-12-05T04:06:22.782890+00:00",
       "updatedAt": "2026-12-05T04:06:22.782890+00:00"
     },
@@ -50,7 +47,6 @@
       "expiresAt": "2026-12-07",
       "status": "active",
       "favorite": false,
-      "origin": "auto",
       "addedAt": "2026-12-05T04:06:22.782890+00:00",
       "updatedAt": "2026-12-05T04:06:22.782890+00:00"
     },
@@ -63,7 +59,6 @@
       "expiresAt": "2026-12-07",
       "status": "active",
       "favorite": false,
-      "origin": "auto",
       "addedAt": "2026-12-05T04:06:22.782890+00:00",
       "updatedAt": "2026-12-05T04:06:22.782890+00:00"
     },
@@ -76,7 +71,6 @@
       "expiresAt": "2026-12-06",
       "status": "active",
       "favorite": false,
-      "origin": "auto",
       "addedAt": "2026-12-05T04:06:22.782890+00:00",
       "updatedAt": "2026-12-05T04:06:22.782890+00:00"
     },
@@ -89,7 +83,6 @@
       "expiresAt": "2026-12-06",
       "status": "active",
       "favorite": false,
-      "origin": "auto",
       "addedAt": "2026-12-05T04:06:22.782890+00:00",
       "updatedAt": "2026-12-05T04:06:22.782890+00:00"
     },
@@ -102,7 +95,6 @@
       "expiresAt": "2026-12-06",
       "status": "active",
       "favorite": false,
-      "origin": "auto",
       "addedAt": "2026-12-05T04:06:22.782890+00:00",
       "updatedAt": "2026-12-05T04:06:22.782890+00:00"
     },
@@ -115,7 +107,6 @@
       "expiresAt": "2026-12-06",
       "status": "active",
       "favorite": false,
-      "origin": "auto",
       "addedAt": "2026-12-05T04:06:22.782890+00:00",
       "updatedAt": "2026-12-05T04:06:22.782890+00:00"
     },
@@ -128,7 +119,6 @@
       "expiresAt": "2026-12-06",
       "status": "active",
       "favorite": false,
-      "origin": "auto",
       "addedAt": "2026-12-05T04:06:22.782890+00:00",
       "updatedAt": "2026-12-05T04:06:22.782890+00:00"
     },
@@ -141,7 +131,6 @@
       "expiresAt": "2026-12-06",
       "status": "active",
       "favorite": false,
-      "origin": "auto",
       "addedAt": "2026-12-05T04:06:22.782890+00:00",
       "updatedAt": "2026-12-05T04:06:22.782890+00:00"
     }
