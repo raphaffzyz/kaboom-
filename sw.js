@@ -1,4 +1,4 @@
-const CACHE = "linkloot-v1";
+const CACHE = "linkloot-v2";
 const ASSETS = [
   "./",
   "./index.html",

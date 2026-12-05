@@ -36,6 +36,14 @@ const isAdmin = () => state.settings.mode === "admin";
 const collectedKey = (link) => normalizeUrl(link.url);
 const isCollected = (link) => !!state.settings.collected[collectedKey(link)];
 
+function markCollected(link) {
+  const key = collectedKey(link);
+  if (state.settings.collected[key]) return;
+  state.settings.collected[key] = new Date().toISOString();
+  save();
+  renderAll();
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(LS_KEY);
@@ -775,7 +783,10 @@ function init() {
     const link = state.links.find((l) => l.id === card.dataset.id);
     if (!link) return;
     const action = button.dataset.act;
-    if (action === "open") window.open(link.url, "_blank", "noopener");
+    if (action === "open") {
+      window.open(link.url, "_blank", "noopener");
+      markCollected(link);
+    }
     if (action === "copy") copyText(link.url);
     if (action === "collected") {
       const key = collectedKey(link);
@@ -799,7 +810,11 @@ function init() {
     const link = state.links.find((l) => l.id === ui.menuId);
     if (!link) return;
     const action = button.dataset.action;
-    if (action === "open") window.open(link.url, "_blank", "noopener");
+    if (action === "open") {
+      window.open(link.url, "_blank", "noopener");
+      markCollected(link);
+      closeSheets();
+    }
     if (action === "edit") {
       closeSheets();
       openAddSheet(link);
