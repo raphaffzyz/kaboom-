@@ -11,6 +11,7 @@ const DEFAULT_SETTINGS = {
   lastPush: null,
   mode: "public",
   collected: {},
+  lastRemoteStamp: null,
   github: {
     rawUrl: "https://raw.githubusercontent.com/raphaffzyz/kaboom-/main/links.json",
     owner: "raphaffzyz",
@@ -22,6 +23,7 @@ const DEFAULT_SETTINGS = {
 };
 
 const ui = { view: "links", filter: "all", editingId: null, menuId: null, busy: false };
+const updateState = { links: false, app: false };
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
 const isAdmin = () => state.settings.mode === "admin";
 const collectedKey = (link) => normalizeUrl(link.url);
@@ -498,6 +500,64 @@ function setBusy(busy) {
   renderSyncStatus();
 }
 
+function linksFingerprint(links) {
+  const parts = links.map((link) => `${normalizeUrl(link.url)}@${link.updatedAt || link.addedAt || ""}`).sort();
+  let hash = 2166136261;
+  for (const char of parts.join("|")) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+function renderUpdateBadge() {
+  const count = (updateState.links ? 1 : 0) + (updateState.app ? 1 : 0);
+  const badge = $("#updateBadge");
+  badge.textContent = String(count);
+  badge.classList.toggle("hidden", count === 0);
+}
+
+async function checkLinksUpdate() {
+  const gh = state.settings.github;
+  if (!gh.rawUrl) return;
+  try {
+    const separator = gh.rawUrl.includes("?") ? "&" : "?";
+    const response = await fetch(gh.rawUrl + separator + "_=" + Date.now(), { cache: "no-store" });
+    if (!response.ok) return;
+    const data = await response.json();
+    const incoming = (Array.isArray(data) ? data : Array.isArray(data.links) ? data.links : [])
+      .map(sanitizeLink)
+      .filter((link) => link.url);
+    const remoteStamp = linksFingerprint(incoming);
+    if (!state.settings.lastRemoteStamp) {
+      updateState.links = remoteStamp !== linksFingerprint(state.links);
+      state.settings.lastRemoteStamp = remoteStamp;
+      save();
+    } else {
+      updateState.links = remoteStamp !== state.settings.lastRemoteStamp;
+    }
+  } catch (error) {}
+  renderUpdateBadge();
+}
+
+async function checkAppUpdate() {
+  try {
+    const response = await fetch("./version.json?_=" + Date.now(), { cache: "no-store" });
+    if (!response.ok) return;
+    const data = await response.json();
+    const version = Number(data.version) || 0;
+    const seen = Number(localStorage.getItem("spinlink.appVersion") || 0);
+    if (seen && version > seen) updateState.app = true;
+    else localStorage.setItem("spinlink.appVersion", String(version));
+  } catch (error) {}
+  renderUpdateBadge();
+}
+
+function checkForUpdates() {
+  checkAppUpdate();
+  if (state.settings.autoPull) checkLinksUpdate();
+}
+
 async function pull({ silent = false } = {}) {
   const gh = state.settings.github;
   if (!gh.rawUrl) {
@@ -536,6 +596,9 @@ async function pull({ silent = false } = {}) {
       }
     }
     state.settings.lastPull = new Date().toISOString();
+    state.settings.lastRemoteStamp = linksFingerprint(incoming);
+    updateState.links = false;
+    renderUpdateBadge();
     save();
     renderAll();
     if (!silent) toast(added || updated ? `${added} novo(s), ${updated} atualizado(s)` : "Tudo em dia");
@@ -744,7 +807,17 @@ function init() {
     }
   });
 
-  $("#syncBtn").addEventListener("click", () => pull());
+  $("#syncBtn").addEventListener("click", async () => {
+    if (updateState.app) {
+      if ("serviceWorker" in navigator) {
+        const registration = await navigator.serviceWorker.getRegistration();
+        if (registration) await registration.update().catch(() => {});
+      }
+      location.reload();
+      return;
+    }
+    pull();
+  });
   $("#pullBtn").addEventListener("click", () => pull());
   $("#pushBtn").addEventListener("click", push);
 
@@ -990,11 +1063,11 @@ function init() {
   handleShareParams();
   registerServiceWorker();
 
-  const settings = state.settings;
-  if (settings.autoPull && settings.github.rawUrl) {
-    const last = settings.lastPull ? Date.parse(settings.lastPull) : 0;
-    if (Date.now() - last > 5 * 60000) pull({ silent: true });
-  }
+  checkForUpdates();
+  setInterval(checkForUpdates, 5 * 60000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkForUpdates();
+  });
 }
 
 init();

@@ -1,9 +1,9 @@
-const CACHE = "spinlink-v8";
+const CACHE = "spinlink-v9";
 const ASSETS = [
   "./",
   "./index.html",
-  "./app.css?v=8",
-  "./app.js?v=8",
+  "./app.css?v=9",
+  "./app.js?v=9",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
