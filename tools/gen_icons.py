@@ -6,8 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ICONS = ROOT / "icons"
 
-C1 = (142, 205, 247)
-C2 = (56, 189, 248)
+C1 = (109, 77, 255)
+C2 = (25, 200, 230)
 ARROW = (255, 255, 255, 255)
 COIN = (255, 209, 102, 255)
 COIN_DARK = (226, 164, 61, 255)

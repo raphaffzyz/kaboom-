@@ -1,4 +1,4 @@
-const CACHE = "spinlink-v6";
+const CACHE = "spinlink-v7";
 const ASSETS = [
   "./",
   "./index.html",
