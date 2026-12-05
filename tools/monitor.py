@@ -114,6 +114,9 @@ def main():
             )
             added += 1
 
+    if added == 0:
+        print(f"nenhum link novo, {len(links)} no total")
+        return
     data["updatedAt"] = now.isoformat()
     data.setdefault("game", "Coin Master")
     data["links"] = links
