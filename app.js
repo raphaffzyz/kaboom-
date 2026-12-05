@@ -10,6 +10,8 @@ const DEFAULT_SETTINGS = {
   lastPull: null,
   lastPush: null,
   mode: "public",
+  themeMode: "system",
+  seed: "#7c5cff",
   collected: {},
   lastRemoteStamp: null,
   github: {
@@ -23,7 +25,7 @@ const DEFAULT_SETTINGS = {
 };
 
 const ui = { view: "links", filter: "all", editingId: null, menuId: null, busy: false };
-const APP_BUILD = 3;
+const APP_BUILD = 4;
 const updateState = { links: false, app: false };
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
 const isAdmin = () => state.settings.mode === "admin";
@@ -209,108 +211,92 @@ function defaultTitle(link) {
   return hostOf(link.url);
 }
 
-const TAB_ICONS = {
-  home: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 5-8 5-8-5 8-5Z"/><path d="m4 13 8 5 8-5"/></svg>',
-  check: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>',
-  cloud: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.9-8.9A6 6 0 0 1 18 8.5 4 4 0 0 1 17.5 18H7Z"/></svg>',
-  gear: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.36.6 1 1 1.7 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>',
-};
-
-const GROUP_ORDER = ["Hoje", "Ontem", "Últimos 7 dias", "Mais antigos"];
-
-function todayLabel() {
-  return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
-}
+const FILTERS = [
+  { id: "all", label: "Todos" },
+  { id: "new", label: "Novos" },
+  { id: "collected", label: "Coletados" },
+  { id: "expired", label: "Expirados" },
+];
 
 function renderGameName() {
-  $("#gameNameLabel").textContent = todayLabel();
+  $("#gameNameLabel").textContent = state.settings.gameName || "Coin Master";
   document.title = `Spin Link · ${state.settings.gameName || "Coin Master"}`;
 }
 
-function renderTabs() {
-  const tabs = [
-    { kind: "filter", id: "all", label: "Início", icon: TAB_ICONS.home },
-    { kind: "filter", id: "collected", label: "Coletados", icon: TAB_ICONS.check },
-  ];
-  if (isAdmin()) {
-    tabs.push({ kind: "view", id: "cloud", label: "Nuvem", icon: TAB_ICONS.cloud });
-    tabs.push({ kind: "view", id: "settings", label: "Ajustes", icon: TAB_ICONS.gear });
-  }
-  $("#tabbar").innerHTML = tabs
-    .map((tab) => {
-      const active =
-        tab.kind === "filter" ? ui.view === "links" && ui.filter === tab.id : ui.view === tab.id;
-      const attrs =
-        tab.kind === "filter" ? `data-tab="filter" data-filter="${tab.id}"` : `data-tab="view" data-view="${tab.id}"`;
-      return `<button class="tab ${active ? "active" : ""}" ${attrs}>${tab.icon}<span>${tab.label}</span></button>`;
-    })
-    .join("");
+function renderStats() {
+  const active = state.links.filter((l) => !isCollected(l) && !isExpired(l)).length;
+  const fresh = state.links.filter((l) => isNew(l) && !isCollected(l)).length;
+  const collected = state.links.filter((l) => isCollected(l)).length;
+  $("#stats").innerHTML = `
+    <div class="stat"><strong>${active}</strong><span>Ativos</span></div>
+    <div class="stat hot"><strong>${fresh}</strong><span>Novos</span></div>
+    <div class="stat ok"><strong>${collected}</strong><span>Coletados</span></div>`;
+}
+
+function renderChips() {
+  $("#filterChips").innerHTML = FILTERS.map(
+    (filter) =>
+      `<button class="chip ${ui.filter === filter.id ? "active" : ""}" data-filter="${filter.id}">${filter.label}</button>`
+  ).join("");
 }
 
 function filteredLinks() {
   return state.links
-    .filter((link) => (ui.filter === "collected" ? isCollected(link) : true))
+    .filter((link) => {
+      const expired = isExpired(link);
+      if (ui.filter === "new" && !(isNew(link) && !isCollected(link))) return false;
+      if (ui.filter === "collected" && !isCollected(link)) return false;
+      if (ui.filter === "expired" && !expired) return false;
+      return true;
+    })
     .sort((a, b) => String(b.addedAt).localeCompare(String(a.addedAt)));
 }
 
-function groupLabel(iso) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "Mais antigos";
-  const startOfDay = (value) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
-  const days = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86400000);
-  if (days <= 0) return "Hoje";
-  if (days === 1) return "Ontem";
-  if (days <= 7) return "Últimos 7 dias";
-  return "Mais antigos";
-}
-
-function heroHtml(link) {
-  const exp = expiresLabel(link);
-  return `
-  <article class="hero" data-id="${esc(link.id)}">
-    <span class="hero-tag">Novo prêmio</span>
-    <h2 class="hero-title">${esc(link.title || defaultTitle(link))}</h2>
-    <p class="hero-sub">${esc(hostOf(link.url))}${exp ? " · " + esc(exp) : ""}</p>
-    <button class="btn hero-cta" data-act="open">Abrir link →</button>
-  </article>`;
-}
-
-function rowHtml(link) {
-  const collected = isCollected(link);
+function cardHtml(link) {
   const expired = isExpired(link);
+  const collected = isCollected(link);
+  const admin = isAdmin();
   const tag = TAGS.includes(link.tag) ? link.tag : "Prêmio";
-  const exp = expiresLabel(link);
-  const sub = collected ? "coletado" : exp || fmtRelative(link.addedAt);
+  const expLabel = expiresLabel(link);
+  const badges = [
+    isNew(link) && !collected ? '<span class="badge new">Novo</span>' : "",
+    expLabel ? `<span class="badge ${expired ? "warn" : "gold"}">${esc(expLabel)}</span>` : "",
+    collected ? '<span class="badge ok">Já coletado</span>' : "",
+  ].join("");
+
   return `
-  <article class="row-item ${collected ? "done" : ""} ${expired ? "expired" : ""}" data-id="${esc(link.id)}">
-    <div class="row-icon">${TAG_ICONS[tag] || "🔗"}</div>
-    <div class="row-text" data-act="row">
-      <strong>${esc(link.title || defaultTitle(link))}</strong>
-      <small>${esc(sub)}</small>
+  <article class="link-card ${collected ? "is-collected" : ""} ${expired ? "expired" : ""}" data-id="${esc(link.id)}">
+    <div class="card-top">
+      <div class="reward-tile ${slug(tag)}">${TAG_ICONS[tag] || "🔗"}</div>
+      <div class="card-titles" data-act="row">
+        <h3 class="reward-title">${esc(link.title || defaultTitle(link))}</h3>
+        <div class="card-sub">
+          <span class="host">${esc(hostOf(link.url))}</span>
+          <span class="dot-sep">${fmtRelative(link.addedAt)}</span>
+        </div>
+      </div>
     </div>
-    <button class="row-btn ${collected ? "ok" : ""}" data-act="${collected ? "undo" : "open"}">${collected ? "✓" : "Abrir"}</button>
+    <div class="badges">${badges}</div>
+    <div class="card-actions">
+      <button class="btn ${collected ? "collected" : "primary"} grow" data-act="open">${collected ? "Já coletado" : "Abrir link"}</button>
+      <button class="btn icon soft" data-act="copy" aria-label="Copiar link">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+      </button>
+      <button class="btn icon ${collected ? "on" : "soft"}" data-act="collected" aria-label="${collected ? "Desmarcar coletado" : "Marcar como coletado"}">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>
+      </button>
+      ${admin ? `<button class="btn icon soft" data-act="menu" aria-label="Mais ações">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+      </button>` : ""}
+    </div>
   </article>`;
 }
 
-function renderFeed() {
+function renderList() {
   const links = filteredLinks();
-  const heroTarget = ui.filter === "all" ? links.find((link) => !isCollected(link) && !isExpired(link)) : null;
-  $("#hero").innerHTML = heroTarget ? heroHtml(heroTarget) : "";
-  const rest = heroTarget ? links.filter((link) => link.id !== heroTarget.id) : links;
-  const groups = new Map();
-  for (const link of rest) {
-    const label = groupLabel(link.addedAt);
-    if (!groups.has(label)) groups.set(label, []);
-    groups.get(label).push(link);
-  }
-  $("#linkList").innerHTML = GROUP_ORDER.filter((label) => groups.has(label))
-    .map(
-      (label) =>
-        `<div class="section-title">${label}<span>${groups.get(label).length}</span></div>` +
-        groups.get(label).map(rowHtml).join("")
-    )
-    .join("");
+  const list = $("#linkList");
   const empty = $("#emptyState");
+  list.innerHTML = links.map(cardHtml).join("");
   if (links.length) {
     empty.classList.add("hidden");
     return;
@@ -322,6 +308,12 @@ function renderFeed() {
   if (ui.filter === "collected") {
     title = "Nada coletado ainda";
     text = "Abra um link para marcar como coletado; fica salvo neste aparelho.";
+  } else if (ui.filter === "expired") {
+    title = "Nenhum link expirado";
+    text = "Os links com validade vencida aparecem aqui.";
+  } else if (ui.filter === "new") {
+    title = "Nenhum link novo";
+    text = "Links adicionados nos últimos 7 dias aparecem aqui.";
   }
   $("#emptyTitle").textContent = title;
   $("#emptyText").textContent = text;
@@ -333,11 +325,142 @@ function applyMode() {
   if (!isAdmin() && ui.view !== "links") setView("links");
 }
 
+function hexToHsl(hex) {
+  const value = hex.replace("#", "");
+  const r = parseInt(value.slice(0, 2), 16) / 255;
+  const g = parseInt(value.slice(2, 4), 16) / 255;
+  const b = parseInt(value.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  let h = 0;
+  let s = 0;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
+}
+
+function paletteFromSeed(seed, dark) {
+  const [h, s] = hexToHsl(seed);
+  const sat = Math.min(Math.max(s, 50), 90);
+  const hue = (offset) => (h + offset + 360) % 360;
+  const hsl = (hh, ss, ll) => `hsl(${hh} ${ss}% ${ll}%)`;
+  if (dark) {
+    return {
+      "--md-primary": hsl(h, sat, 78),
+      "--md-on-primary": hsl(h, sat, 16),
+      "--md-primary-container": hsl(h, Math.max(sat - 15, 30), 32),
+      "--md-on-primary-container": hsl(h, 95, 92),
+      "--md-secondary": hsl(h, 20, 80),
+      "--md-secondary-container": hsl(h, 20, 28),
+      "--md-on-secondary-container": hsl(h, 25, 90),
+      "--md-tertiary": hsl(hue(60), sat, 80),
+      "--md-tertiary-container": hsl(hue(60), 35, 30),
+      "--md-on-tertiary-container": hsl(hue(60), 60, 90),
+      "--md-background": hsl(h, 12, 7),
+      "--md-surface": hsl(h, 12, 7),
+      "--md-on-background": hsl(h, 12, 92),
+      "--md-on-surface": hsl(h, 12, 92),
+      "--md-surface-variant": hsl(h, 10, 30),
+      "--md-on-surface-variant": hsl(h, 12, 80),
+      "--md-outline": hsl(h, 8, 62),
+      "--md-outline-variant": hsl(h, 8, 32),
+      "--md-surface-container-lowest": hsl(h, 10, 5),
+      "--md-surface-container-low": hsl(h, 10, 11),
+      "--md-surface-container": hsl(h, 10, 14),
+      "--md-surface-container-high": hsl(h, 9, 18),
+      "--md-surface-container-highest": hsl(h, 9, 22),
+      "--md-inverse-surface": hsl(h, 12, 92),
+      "--md-inverse-on-surface": hsl(h, 12, 15),
+    };
+  }
+  return {
+    "--md-primary": hsl(h, sat, 38),
+    "--md-on-primary": "#ffffff",
+    "--md-primary-container": hsl(h, Math.max(sat - 20, 35), 89),
+    "--md-on-primary-container": hsl(h, sat, 14),
+    "--md-secondary": hsl(h, 15, 38),
+    "--md-secondary-container": hsl(h, 22, 88),
+    "--md-on-secondary-container": hsl(h, 20, 16),
+    "--md-tertiary": hsl(hue(60), 30, 38),
+    "--md-tertiary-container": hsl(hue(60), 40, 88),
+    "--md-on-tertiary-container": hsl(hue(60), 30, 14),
+    "--md-background": hsl(h, 25, 98),
+    "--md-surface": hsl(h, 25, 98),
+    "--md-on-background": hsl(h, 15, 12),
+    "--md-on-surface": hsl(h, 15, 12),
+    "--md-surface-variant": hsl(h, 18, 90),
+    "--md-on-surface-variant": hsl(h, 12, 30),
+    "--md-outline": hsl(h, 8, 48),
+    "--md-outline-variant": hsl(h, 12, 78),
+    "--md-surface-container-lowest": "#ffffff",
+    "--md-surface-container-low": hsl(h, 25, 96),
+    "--md-surface-container": hsl(h, 22, 94),
+    "--md-surface-container-high": hsl(h, 20, 91),
+    "--md-surface-container-highest": hsl(h, 18, 88),
+    "--md-inverse-surface": hsl(h, 15, 20),
+    "--md-inverse-on-surface": hsl(h, 20, 95),
+  };
+}
+
+let appliedThemeProps = [];
+
+function applyTheme() {
+  const mode = state.settings.themeMode || "system";
+  const systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const dark = mode === "dark" || (mode === "system" && systemDark);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  const root = document.documentElement;
+  appliedThemeProps.forEach((prop) => root.style.removeProperty(prop));
+  appliedThemeProps = [];
+  const seed = (state.settings.seed || "#7c5cff").toLowerCase();
+  if (seed !== "#7c5cff") {
+    for (const [key, value] of Object.entries(paletteFromSeed(seed, dark))) {
+      root.style.setProperty(key, value);
+      appliedThemeProps.push(key);
+    }
+  }
+}
+
+async function requestMonitorRun() {
+  const gh = state.settings.github;
+  if (!gh.token || !gh.owner || !gh.repo) {
+    toast("Configure o token em Ajustes para solicitar");
+    setView("settings");
+    return;
+  }
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${gh.owner}/${gh.repo}/actions/workflows/monitor.yml/dispatches`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + gh.token,
+          Accept: "application/vnd.github+json",
+          "Content-Type": "application/json",
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        body: JSON.stringify({ ref: gh.branch || "main" }),
+      }
+    );
+    if (response.status === 204) toast("Monitor solicitado — links novos aparecem em instantes");
+    else toast("Falha ao solicitar (o token precisa de permissão Actions)");
+  } catch (error) {
+    toast("Falha de rede ao solicitar");
+  }
+}
+
 function renderAll() {
   applyMode();
   renderGameName();
-  renderTabs();
-  renderFeed();
+  renderStats();
+  renderChips();
+  renderList();
   renderSyncStatus();
 }
 
@@ -687,7 +810,6 @@ function setView(view) {
   if (!isAdmin() && view !== "links") return;
   ui.view = view;
   $$(".view").forEach((element) => element.classList.toggle("hidden", element.id !== "view-" + view));
-  renderTabs();
   if (view === "settings") fillSettings();
   if (view === "cloud") renderSyncStatus();
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -695,6 +817,12 @@ function setView(view) {
 
 function fillSettings() {
   const settings = state.settings;
+  $$("#themeModeGroup [data-theme-mode]").forEach((button) =>
+    button.classList.toggle("active", button.dataset.themeMode === (settings.themeMode || "system"))
+  );
+  $$("#seedGroup [data-seed]").forEach((button) =>
+    button.classList.toggle("active", button.dataset.seed.toLowerCase() === (settings.seed || "#7c5cff").toLowerCase())
+  );
   $("#sGameName").value = settings.gameName || "";
   $("#sRawUrl").value = settings.github.rawUrl || "";
   $("#sOwner").value = settings.github.owner || "";
@@ -789,20 +917,25 @@ function handleShareParams() {
 let deferredPrompt = null;
 
 function init() {
-  if (DEMO && !state.links.length) state.links = demoLinks();
+  if (DEMO && !state.links.length) {
+    state.links = demoLinks();
+    const done = state.links.find((link) => link.status === "claimed");
+    if (done) state.settings.collected[normalizeUrl(done.url)] = new Date().toISOString();
+  }
+  applyTheme();
   renderAll();
 
   $("#tabbar").addEventListener("click", (event) => {
-    const tab = event.target.closest("[data-tab]");
-    if (!tab) return;
-    if (tab.dataset.tab === "filter") {
-      ui.filter = tab.dataset.filter;
-      setView("links");
-      renderTabs();
-      renderFeed();
-    } else {
-      setView(tab.dataset.view);
-    }
+    const tab = event.target.closest(".tab");
+    if (tab) setView(tab.dataset.view);
+  });
+
+  $("#filterChips").addEventListener("click", (event) => {
+    const chip = event.target.closest("[data-filter]");
+    if (!chip) return;
+    ui.filter = chip.dataset.filter;
+    renderChips();
+    renderList();
   });
 
   $("#syncBtn").addEventListener("click", async () => {
@@ -820,6 +953,31 @@ function init() {
   });
   $("#pullBtn").addEventListener("click", () => pull());
   $("#pushBtn").addEventListener("click", push);
+  $("#requestLinksBtn").addEventListener("click", requestMonitorRun);
+
+  $("#themeModeGroup").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-theme-mode]");
+    if (!button) return;
+    state.settings.themeMode = button.dataset.themeMode;
+    save();
+    applyTheme();
+    fillSettings();
+  });
+
+  $("#seedGroup").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-seed]");
+    if (!button) return;
+    state.settings.seed = button.dataset.seed;
+    save();
+    applyTheme();
+    fillSettings();
+  });
+
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      if ((state.settings.themeMode || "system") === "system") applyTheme();
+    });
+  }
 
   $("#fabAdd").addEventListener("click", () => openAddSheet());
   $("#emptyAddBtn").addEventListener("click", () => openAddSheet());
@@ -889,12 +1047,16 @@ function init() {
       window.open(link.url, "_blank", "noopener");
       markCollected(link);
     }
-    if (action === "undo") {
-      delete state.settings.collected[collectedKey(link)];
+    if (action === "copy") copyText(link.url);
+    if (action === "collected") {
+      const key = collectedKey(link);
+      if (state.settings.collected[key]) delete state.settings.collected[key];
+      else state.settings.collected[key] = new Date().toISOString();
       save();
       renderAll();
     }
     if (action === "row") openActions(link.id);
+    if (action === "menu") openActions(link.id);
   });
 
   $("#actionsSheet").addEventListener("click", async (event) => {
