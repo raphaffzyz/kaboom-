@@ -830,6 +830,20 @@ function init() {
     if (event.key === "Escape") closeSheets();
   });
 
+  document.addEventListener("pointerdown", (event) => {
+    const target = event.target.closest(".btn, .tab, .row-btn, .action, .fab, .icon-btn");
+    if (!target || target.classList.contains("sync-btn")) return;
+    const rect = target.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const ripple = document.createElement("span");
+    ripple.className = "ripple";
+    ripple.style.width = ripple.style.height = size + "px";
+    ripple.style.left = event.clientX - rect.left - size / 2 + "px";
+    ripple.style.top = event.clientY - rect.top - size / 2 + "px";
+    target.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 550);
+  });
+
   let brandTaps = 0;
   let brandTimer;
   $(".brand").addEventListener("click", () => {

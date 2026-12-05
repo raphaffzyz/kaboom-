@@ -143,9 +143,15 @@ def write_svg():
                 run += 1
             parts.append(f'<rect x="{x}" y="{y}" width="{run}" height="1" fill="{palette[key]}"/>')
             x += run
+    c1 = "#%02x%02x%02x" % C1
+    c2 = "#%02x%02x%02x" % C2
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" '
         'shape-rendering="crispEdges" role="img" aria-label="Giro">'
+        f'<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
+        f'<stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/>'
+        "</linearGradient></defs>"
+        '<rect width="20" height="20" rx="5" fill="url(#bg)"/>'
         + "".join(parts)
         + "</svg>"
     )
