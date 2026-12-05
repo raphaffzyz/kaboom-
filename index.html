@@ -30,9 +30,7 @@
 
       <main id="main">
         <section class="view" id="view-links">
-          <div class="stats" id="stats"></div>
-
-          <div class="chips" id="filterChips"></div>
+          <div id="hero"></div>
 
           <div class="link-list" id="linkList"></div>
 
@@ -173,20 +171,7 @@
         </section>
       </main>
 
-      <nav class="tabbar admin-only" id="tabbar">
-        <button class="tab active" data-view="links">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 5-8 5-8-5 8-5Z"/><path d="m4 13 8 5 8-5"/></svg>
-          <span>Links</span>
-        </button>
-        <button class="tab" data-view="cloud">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.9-8.9A6 6 0 0 1 18 8.5 4 4 0 0 1 17.5 18H7Z"/></svg>
-          <span>Nuvem</span>
-        </button>
-        <button class="tab" data-view="settings">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.36.6 1 1 1.7 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
-          <span>Ajustes</span>
-        </button>
-      </nav>
+      <nav class="tabbar" id="tabbar"></nav>
 
       <button class="fab admin-only" id="fabAdd" aria-label="Adicionar link">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -244,10 +229,10 @@
       </header>
       <div class="sheet-body actions-list">
         <button class="action" data-action="open">Abrir link</button>
-        <button class="action" data-action="edit">Editar</button>
+        <button class="action admin-only" data-action="edit">Editar</button>
         <button class="action" data-action="share">Compartilhar</button>
         <button class="action" data-action="copy">Copiar link</button>
-        <button class="action danger" data-action="delete">Excluir</button>
+        <button class="action danger admin-only" data-action="delete">Excluir</button>
       </div>
     </section>
 

@@ -4,13 +4,6 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const LS_KEY = "linkloot.v1";
 const TAGS = ["Prêmio", "Código", "Moedas", "Item", "Evento", "Outro"];
 const TAG_ICONS = { Prêmio: "🎁", Código: "🔑", Moedas: "🪙", Item: "🎒", Evento: "📅", Outro: "🔗" };
-const FILTERS = [
-  { id: "all", label: "Todos" },
-  { id: "new", label: "Novos" },
-  { id: "collected", label: "Coletados" },
-  { id: "expired", label: "Expirados" },
-];
-
 const DEFAULT_SETTINGS = {
   gameName: "Coin Master",
   autoPull: true,
@@ -213,85 +206,108 @@ function defaultTitle(link) {
   return hostOf(link.url);
 }
 
+const TAB_ICONS = {
+  home: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 5-8 5-8-5 8-5Z"/><path d="m4 13 8 5 8-5"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.9-8.9A6 6 0 0 1 18 8.5 4 4 0 0 1 17.5 18H7Z"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.36.6 1 1 1.7 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>',
+};
+
+const GROUP_ORDER = ["Hoje", "Ontem", "Últimos 7 dias", "Mais antigos"];
+
+function todayLabel() {
+  return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+}
+
 function renderGameName() {
-  $("#gameNameLabel").textContent = state.settings.gameName || "Meu Jogo";
+  $("#gameNameLabel").textContent = todayLabel();
   document.title = `Spin Link · ${state.settings.gameName || "Coin Master"}`;
 }
 
-function renderStats() {
-  const active = state.links.filter((l) => !isCollected(l) && !isExpired(l)).length;
-  const fresh = state.links.filter((l) => isNew(l) && !isCollected(l)).length;
-  const collected = state.links.filter((l) => isCollected(l)).length;
-  $("#stats").innerHTML = `
-    <div class="stat"><strong>${active}</strong><span>Ativos</span></div>
-    <div class="stat hot"><strong>${fresh}</strong><span>Novos</span></div>
-    <div class="stat ok"><strong>${collected}</strong><span>Coletados</span></div>`;
-}
-
-function renderChips() {
-  $("#filterChips").innerHTML = FILTERS.map(
-    (filter) =>
-      `<button class="chip ${ui.filter === filter.id ? "active" : ""}" data-filter="${filter.id}">${filter.label}</button>`
-  ).join("");
+function renderTabs() {
+  const tabs = [
+    { kind: "filter", id: "all", label: "Início", icon: TAB_ICONS.home },
+    { kind: "filter", id: "collected", label: "Coletados", icon: TAB_ICONS.check },
+  ];
+  if (isAdmin()) {
+    tabs.push({ kind: "view", id: "cloud", label: "Nuvem", icon: TAB_ICONS.cloud });
+    tabs.push({ kind: "view", id: "settings", label: "Ajustes", icon: TAB_ICONS.gear });
+  }
+  $("#tabbar").innerHTML = tabs
+    .map((tab) => {
+      const active =
+        tab.kind === "filter" ? ui.view === "links" && ui.filter === tab.id : ui.view === tab.id;
+      const attrs =
+        tab.kind === "filter" ? `data-tab="filter" data-filter="${tab.id}"` : `data-tab="view" data-view="${tab.id}"`;
+      return `<button class="tab ${active ? "active" : ""}" ${attrs}>${tab.icon}<span>${tab.label}</span></button>`;
+    })
+    .join("");
 }
 
 function filteredLinks() {
   return state.links
-    .filter((link) => {
-      const expired = isExpired(link);
-      if (ui.filter === "new" && !(isNew(link) && !isCollected(link))) return false;
-      if (ui.filter === "collected" && !isCollected(link)) return false;
-      if (ui.filter === "expired" && !expired) return false;
-      return true;
-    })
+    .filter((link) => (ui.filter === "collected" ? isCollected(link) : true))
     .sort((a, b) => String(b.addedAt).localeCompare(String(a.addedAt)));
 }
 
-function cardHtml(link) {
-  const expired = isExpired(link);
-  const collected = isCollected(link);
-  const admin = isAdmin();
-  const tag = TAGS.includes(link.tag) ? link.tag : "Prêmio";
-  const expLabel = expiresLabel(link);
-  const badges = [
-    isNew(link) && !collected ? '<span class="badge new">Novo</span>' : "",
-    expLabel ? `<span class="badge ${expired ? "warn" : "gold"}">${esc(expLabel)}</span>` : "",
-    collected ? '<span class="badge ok">Já coletado</span>' : "",
-  ].join("");
+function groupLabel(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "Mais antigos";
+  const startOfDay = (value) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+  const days = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86400000);
+  if (days <= 0) return "Hoje";
+  if (days === 1) return "Ontem";
+  if (days <= 7) return "Últimos 7 dias";
+  return "Mais antigos";
+}
 
+function heroHtml(link) {
+  const exp = expiresLabel(link);
   return `
-  <article class="link-card ${collected ? "is-collected" : ""} ${expired ? "expired" : ""}" data-id="${esc(link.id)}">
-    <div class="card-top">
-      <div class="reward-tile ${slug(tag)}">${TAG_ICONS[tag] || "🔗"}</div>
-      <div class="card-titles">
-        <h3 class="reward-title">${esc(link.title || defaultTitle(link))}</h3>
-        <div class="card-sub">
-          <span class="host">${esc(hostOf(link.url))}</span>
-          <span class="dot-sep">${fmtRelative(link.addedAt)}</span>
-        </div>
-      </div>
-    </div>
-    <div class="badges">${badges}</div>
-    <div class="card-actions">
-      <button class="btn ${collected ? "collected" : "primary"} grow" data-act="open">${collected ? "Já coletado" : "Abrir link"}</button>
-      <button class="btn icon soft" data-act="copy" aria-label="Copiar link">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
-      </button>
-      <button class="btn icon ${collected ? "on" : "soft"}" data-act="collected" aria-label="${collected ? "Desmarcar coletado" : "Marcar como coletado"}">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>
-      </button>
-      ${admin ? `<button class="btn icon soft" data-act="menu" aria-label="Mais ações">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-      </button>` : ""}
-    </div>
+  <article class="hero" data-id="${esc(link.id)}">
+    <span class="hero-tag">Novo prêmio</span>
+    <h2 class="hero-title">${esc(link.title || defaultTitle(link))}</h2>
+    <p class="hero-sub">${esc(hostOf(link.url))}${exp ? " · " + esc(exp) : ""}</p>
+    <button class="btn hero-cta" data-act="open">Abrir link →</button>
   </article>`;
 }
 
-function renderList() {
+function rowHtml(link) {
+  const collected = isCollected(link);
+  const expired = isExpired(link);
+  const tag = TAGS.includes(link.tag) ? link.tag : "Prêmio";
+  const exp = expiresLabel(link);
+  const sub = collected ? "coletado" : exp || fmtRelative(link.addedAt);
+  return `
+  <article class="row-item ${collected ? "done" : ""} ${expired ? "expired" : ""}" data-id="${esc(link.id)}">
+    <div class="row-icon">${TAG_ICONS[tag] || "🔗"}</div>
+    <div class="row-text" data-act="row">
+      <strong>${esc(link.title || defaultTitle(link))}</strong>
+      <small>${esc(sub)}</small>
+    </div>
+    <button class="row-btn ${collected ? "ok" : ""}" data-act="${collected ? "undo" : "open"}">${collected ? "✓" : "Abrir"}</button>
+  </article>`;
+}
+
+function renderFeed() {
   const links = filteredLinks();
-  const list = $("#linkList");
+  const heroTarget = ui.filter === "all" ? links.find((link) => !isCollected(link) && !isExpired(link)) : null;
+  $("#hero").innerHTML = heroTarget ? heroHtml(heroTarget) : "";
+  const rest = heroTarget ? links.filter((link) => link.id !== heroTarget.id) : links;
+  const groups = new Map();
+  for (const link of rest) {
+    const label = groupLabel(link.addedAt);
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(link);
+  }
+  $("#linkList").innerHTML = GROUP_ORDER.filter((label) => groups.has(label))
+    .map(
+      (label) =>
+        `<div class="section-title">${label}<span>${groups.get(label).length}</span></div>` +
+        groups.get(label).map(rowHtml).join("")
+    )
+    .join("");
   const empty = $("#emptyState");
-  list.innerHTML = links.map(cardHtml).join("");
   if (links.length) {
     empty.classList.add("hidden");
     return;
@@ -302,13 +318,7 @@ function renderList() {
     : "Os links de prêmio aparecem aqui assim que forem publicados. Toque no ícone de sincronizar para atualizar.";
   if (ui.filter === "collected") {
     title = "Nada coletado ainda";
-    text = "Marque um link com o ✓ quando você coletar o prêmio; fica salvo neste aparelho.";
-  } else if (ui.filter === "expired") {
-    title = "Nenhum link expirado";
-    text = "Os links com validade vencida aparecem aqui.";
-  } else if (ui.filter === "new") {
-    title = "Nenhum link novo";
-    text = "Links adicionados nos últimos 7 dias aparecem aqui.";
+    text = "Abra um link para marcar como coletado; fica salvo neste aparelho.";
   }
   $("#emptyTitle").textContent = title;
   $("#emptyText").textContent = text;
@@ -323,9 +333,8 @@ function applyMode() {
 function renderAll() {
   applyMode();
   renderGameName();
-  renderStats();
-  renderChips();
-  renderList();
+  renderTabs();
+  renderFeed();
   renderSyncStatus();
 }
 
@@ -343,6 +352,10 @@ function closeSheets() {
 }
 
 function openAddSheet(prefill = {}) {
+  if (!isAdmin()) {
+    toast("Entre no modo admin para adicionar links");
+    return;
+  }
   ui.editingId = prefill.id || null;
   $("#addSheetTitle").textContent = ui.editingId ? "Editar link" : "Novo link";
   $("#saveBtn").textContent = ui.editingId ? "Salvar alterações" : "Salvar link";
@@ -613,7 +626,7 @@ function setView(view) {
   if (!isAdmin() && view !== "links") return;
   ui.view = view;
   $$(".view").forEach((element) => element.classList.toggle("hidden", element.id !== "view-" + view));
-  $$(".tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.view === view));
+  renderTabs();
   if (view === "settings") fillSettings();
   if (view === "cloud") renderSyncStatus();
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -719,8 +732,16 @@ function init() {
   renderAll();
 
   $("#tabbar").addEventListener("click", (event) => {
-    const tab = event.target.closest(".tab");
-    if (tab) setView(tab.dataset.view);
+    const tab = event.target.closest("[data-tab]");
+    if (!tab) return;
+    if (tab.dataset.tab === "filter") {
+      ui.filter = tab.dataset.filter;
+      setView("links");
+      renderTabs();
+      renderFeed();
+    } else {
+      setView(tab.dataset.view);
+    }
   });
 
   $("#syncBtn").addEventListener("click", () => pull());
@@ -770,34 +791,23 @@ function init() {
     toast("Marcações de coletado apagadas");
   });
 
-  $("#filterChips").addEventListener("click", (event) => {
-    const chip = event.target.closest("[data-filter]");
-    if (!chip) return;
-    ui.filter = chip.dataset.filter;
-    renderChips();
-    renderList();
-  });
-
-  $("#linkList").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-act]");
-    if (!button) return;
-    const card = button.closest(".link-card");
-    const link = state.links.find((l) => l.id === card.dataset.id);
+  $("#view-links").addEventListener("click", (event) => {
+    const target = event.target.closest("[data-act]");
+    if (!target) return;
+    const holder = target.closest("[data-id]");
+    const link = state.links.find((l) => l.id === holder?.dataset.id);
     if (!link) return;
-    const action = button.dataset.act;
+    const action = target.dataset.act;
     if (action === "open") {
       window.open(link.url, "_blank", "noopener");
       markCollected(link);
     }
-    if (action === "copy") copyText(link.url);
-    if (action === "collected") {
-      const key = collectedKey(link);
-      if (state.settings.collected[key]) delete state.settings.collected[key];
-      else state.settings.collected[key] = new Date().toISOString();
+    if (action === "undo") {
+      delete state.settings.collected[collectedKey(link)];
       save();
       renderAll();
     }
-    if (action === "menu") openActions(link.id);
+    if (action === "row") openActions(link.id);
   });
 
   $("#actionsSheet").addEventListener("click", async (event) => {
