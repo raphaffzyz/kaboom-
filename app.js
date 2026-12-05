@@ -215,7 +215,7 @@ function defaultTitle(link) {
 
 function renderGameName() {
   $("#gameNameLabel").textContent = state.settings.gameName || "Meu Jogo";
-  document.title = `LinkLoot · ${state.settings.gameName || "Meu Jogo"}`;
+  document.title = `Spin Link · ${state.settings.gameName || "Coin Master"}`;
 }
 
 function renderStats() {

@@ -1,4 +1,4 @@
-const CACHE = "linkloot-v4";
+const CACHE = "spinlink-v5";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,7 +8,7 @@ const ASSETS = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/maskable-512.png",
-  "./icons/cloud.svg",
+  "./icons/spin.svg",
 ];
 
 self.addEventListener("install", (event) => {

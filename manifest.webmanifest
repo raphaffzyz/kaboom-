@@ -1,7 +1,7 @@
 {
-  "name": "LinkLoot - Prêmios do Jogo",
-  "short_name": "LinkLoot",
-  "description": "Guarda e organiza os links de prêmios do jogo, com sincronização no GitHub.",
+  "name": "Spin Link - Prêmios do Coin Master",
+  "short_name": "Spin Link",
+  "description": "Guarda e organiza os links de prêmios do Coin Master, com sincronização automática.",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
