@@ -23,6 +23,7 @@ const DEFAULT_SETTINGS = {
 };
 
 const ui = { view: "links", filter: "all", editingId: null, menuId: null, busy: false };
+const APP_BUILD = 3;
 const updateState = { links: false, app: false };
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
 const isAdmin = () => state.settings.mode === "admin";
@@ -545,10 +546,7 @@ async function checkAppUpdate() {
     const response = await fetch("./version.json?_=" + Date.now(), { cache: "no-store" });
     if (!response.ok) return;
     const data = await response.json();
-    const version = Number(data.version) || 0;
-    const seen = Number(localStorage.getItem("spinlink.appVersion") || 0);
-    if (seen && version > seen) updateState.app = true;
-    else localStorage.setItem("spinlink.appVersion", String(version));
+    updateState.app = (Number(data.version) || 0) > APP_BUILD;
   } catch (error) {}
   renderUpdateBadge();
 }
@@ -809,6 +807,8 @@ function init() {
 
   $("#syncBtn").addEventListener("click", async () => {
     if (updateState.app) {
+      updateState.app = false;
+      renderUpdateBadge();
       if ("serviceWorker" in navigator) {
         const registration = await navigator.serviceWorker.getRegistration();
         if (registration) await registration.update().catch(() => {});
