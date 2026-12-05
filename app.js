@@ -25,7 +25,7 @@ const DEFAULT_SETTINGS = {
 };
 
 const ui = { view: "links", filter: "all", editingId: null, menuId: null, busy: false };
-const APP_BUILD = 4;
+const APP_BUILD = 5;
 const updateState = { links: false, app: false };
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
 const isAdmin = () => state.settings.mode === "admin";
@@ -325,106 +325,32 @@ function applyMode() {
   if (!isAdmin() && ui.view !== "links") setView("links");
 }
 
-function hexToHsl(hex) {
+const SEED_THEMES = {
+  "#7c5cff": ["#7c5cff", "#22d3ee"],
+  "#8ecdf7": ["#8ecdf7", "#38bdf8"],
+  "#4ade80": ["#4ade80", "#22d3ee"],
+  "#f472b6": ["#f472b6", "#fb923c"],
+  "#ffd166": ["#ffd166", "#fb923c"],
+  "#fb923c": ["#fb923c", "#f472b6"],
+};
+
+function hexRgb(hex) {
   const value = hex.replace("#", "");
-  const r = parseInt(value.slice(0, 2), 16) / 255;
-  const g = parseInt(value.slice(2, 4), 16) / 255;
-  const b = parseInt(value.slice(4, 6), 16) / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  let h = 0;
-  let s = 0;
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-    else if (max === g) h = ((b - r) / d + 2) / 6;
-    else h = ((r - g) / d + 4) / 6;
-  }
-  return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
+  return [0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16)).join(", ");
 }
-
-function paletteFromSeed(seed, dark) {
-  const [h, s] = hexToHsl(seed);
-  const sat = Math.min(Math.max(s, 50), 90);
-  const hue = (offset) => (h + offset + 360) % 360;
-  const hsl = (hh, ss, ll) => `hsl(${hh} ${ss}% ${ll}%)`;
-  if (dark) {
-    return {
-      "--md-primary": hsl(h, sat, 78),
-      "--md-on-primary": hsl(h, sat, 16),
-      "--md-primary-container": hsl(h, Math.max(sat - 15, 30), 32),
-      "--md-on-primary-container": hsl(h, 95, 92),
-      "--md-secondary": hsl(h, 20, 80),
-      "--md-secondary-container": hsl(h, 20, 28),
-      "--md-on-secondary-container": hsl(h, 25, 90),
-      "--md-tertiary": hsl(hue(60), sat, 80),
-      "--md-tertiary-container": hsl(hue(60), 35, 30),
-      "--md-on-tertiary-container": hsl(hue(60), 60, 90),
-      "--md-background": hsl(h, 12, 7),
-      "--md-surface": hsl(h, 12, 7),
-      "--md-on-background": hsl(h, 12, 92),
-      "--md-on-surface": hsl(h, 12, 92),
-      "--md-surface-variant": hsl(h, 10, 30),
-      "--md-on-surface-variant": hsl(h, 12, 80),
-      "--md-outline": hsl(h, 8, 62),
-      "--md-outline-variant": hsl(h, 8, 32),
-      "--md-surface-container-lowest": hsl(h, 10, 5),
-      "--md-surface-container-low": hsl(h, 10, 11),
-      "--md-surface-container": hsl(h, 10, 14),
-      "--md-surface-container-high": hsl(h, 9, 18),
-      "--md-surface-container-highest": hsl(h, 9, 22),
-      "--md-inverse-surface": hsl(h, 12, 92),
-      "--md-inverse-on-surface": hsl(h, 12, 15),
-    };
-  }
-  return {
-    "--md-primary": hsl(h, sat, 38),
-    "--md-on-primary": "#ffffff",
-    "--md-primary-container": hsl(h, Math.max(sat - 20, 35), 89),
-    "--md-on-primary-container": hsl(h, sat, 14),
-    "--md-secondary": hsl(h, 15, 38),
-    "--md-secondary-container": hsl(h, 22, 88),
-    "--md-on-secondary-container": hsl(h, 20, 16),
-    "--md-tertiary": hsl(hue(60), 30, 38),
-    "--md-tertiary-container": hsl(hue(60), 40, 88),
-    "--md-on-tertiary-container": hsl(hue(60), 30, 14),
-    "--md-background": hsl(h, 25, 98),
-    "--md-surface": hsl(h, 25, 98),
-    "--md-on-background": hsl(h, 15, 12),
-    "--md-on-surface": hsl(h, 15, 12),
-    "--md-surface-variant": hsl(h, 18, 90),
-    "--md-on-surface-variant": hsl(h, 12, 30),
-    "--md-outline": hsl(h, 8, 48),
-    "--md-outline-variant": hsl(h, 12, 78),
-    "--md-surface-container-lowest": "#ffffff",
-    "--md-surface-container-low": hsl(h, 25, 96),
-    "--md-surface-container": hsl(h, 22, 94),
-    "--md-surface-container-high": hsl(h, 20, 91),
-    "--md-surface-container-highest": hsl(h, 18, 88),
-    "--md-inverse-surface": hsl(h, 15, 20),
-    "--md-inverse-on-surface": hsl(h, 20, 95),
-  };
-}
-
-let appliedThemeProps = [];
 
 function applyTheme() {
   const mode = state.settings.themeMode || "system";
   const systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   const dark = mode === "dark" || (mode === "system" && systemDark);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  const root = document.documentElement;
-  appliedThemeProps.forEach((prop) => root.style.removeProperty(prop));
-  appliedThemeProps = [];
   const seed = (state.settings.seed || "#7c5cff").toLowerCase();
-  if (seed !== "#7c5cff") {
-    for (const [key, value] of Object.entries(paletteFromSeed(seed, dark))) {
-      root.style.setProperty(key, value);
-      appliedThemeProps.push(key);
-    }
-  }
+  const [accent, accent2] = SEED_THEMES[seed] || SEED_THEMES["#7c5cff"];
+  const root = document.documentElement;
+  root.style.setProperty("--accent", accent);
+  root.style.setProperty("--accent-2", accent2);
+  root.style.setProperty("--accent-rgb", hexRgb(accent));
+  root.style.setProperty("--accent-2-rgb", hexRgb(accent2));
 }
 
 async function requestMonitorRun() {
@@ -807,7 +733,7 @@ function renderSyncStatus() {
 }
 
 function setView(view) {
-  if (!isAdmin() && view !== "links") return;
+  if (!isAdmin() && view !== "links" && view !== "settings") return;
   ui.view = view;
   $$(".view").forEach((element) => element.classList.toggle("hidden", element.id !== "view-" + view));
   if (view === "settings") fillSettings();
