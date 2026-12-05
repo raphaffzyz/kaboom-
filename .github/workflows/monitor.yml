@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
+  push:
+    paths:
+      - tools/monitor.py
+      - .github/workflows/monitor.yml
 
 permissions:
   contents: write
