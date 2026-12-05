@@ -195,48 +195,6 @@ textarea {
   color: var(--green);
 }
 
-.searchbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-  height: 48px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--muted);
-  margin-bottom: 12px;
-}
-
-.searchbar input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text);
-  font-size: 15px;
-}
-
-.searchbar input::placeholder {
-  color: var(--muted);
-}
-
-.searchbar input::-webkit-search-cancel-button {
-  display: none;
-}
-
-.clear {
-  border: 0;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  cursor: pointer;
-  line-height: 1;
-}
-
 .chips {
   display: flex;
   gap: 8px;
@@ -388,28 +346,6 @@ textarea {
 .dot-sep::before {
   content: "·";
   margin-right: 6px;
-}
-
-.fav-btn {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 11px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.fav-btn.on {
-  color: var(--gold);
-}
-
-.fav-btn.on svg {
-  fill: var(--gold);
-  stroke: var(--gold);
 }
 
 .badges {

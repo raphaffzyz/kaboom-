@@ -32,12 +32,6 @@
         <section class="view" id="view-links">
           <div class="stats" id="stats"></div>
 
-          <div class="searchbar">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input id="searchInput" type="search" placeholder="Buscar prêmio, link ou tag…" autocomplete="off" />
-            <button id="clearSearch" class="clear hidden" aria-label="Limpar busca">×</button>
-          </div>
-
           <div class="chips" id="filterChips"></div>
 
           <div class="link-list" id="linkList"></div>
@@ -153,7 +147,7 @@
 
           <div class="settings-card">
             <h3>Modo admin</h3>
-            <p class="muted small">Para entrar de novo no modo admin, toque 5 vezes no logo do app. O login é verificado pelo <code>admin.json</code> do repositório: limpar os dados do site não cria um novo acesso.</p>
+            <p class="muted small">Para entrar de novo no modo admin, toque 5 vezes no logo do app.</p>
             <div class="settings-actions">
               <button class="btn" id="exitAdminBtn">Sair do modo admin</button>
               <button class="btn ghost" id="clearCollectedBtn">Limpar coletados</button>
@@ -273,7 +267,6 @@
           <input id="adminPassword" type="password" autocomplete="current-password" />
         </label>
         <button class="btn primary big" id="adminLoginBtn">Entrar</button>
-        <p class="muted small" id="adminLoginNote"></p>
       </div>
     </section>
 

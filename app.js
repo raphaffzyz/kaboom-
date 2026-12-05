@@ -7,7 +7,6 @@ const TAG_ICONS = { Prêmio: "🎁", Código: "🔑", Moedas: "🪙", Item: "�
 const FILTERS = [
   { id: "all", label: "Todos" },
   { id: "new", label: "Novos" },
-  { id: "fav", label: "Favoritos" },
   { id: "collected", label: "Coletados" },
   { id: "expired", label: "Expirados" },
 ];
@@ -29,7 +28,7 @@ const DEFAULT_SETTINGS = {
   },
 };
 
-const ui = { view: "links", filter: "all", query: "", editingId: null, menuId: null, busy: false };
+const ui = { view: "links", filter: "all", editingId: null, menuId: null, busy: false };
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
 const isAdmin = () => state.settings.mode === "admin";
 const collectedKey = (link) => normalizeUrl(link.url);
@@ -237,16 +236,13 @@ function renderChips() {
 }
 
 function filteredLinks() {
-  const query = ui.query.trim().toLowerCase();
   return state.links
     .filter((link) => {
       const expired = isExpired(link);
       if (ui.filter === "new" && !(isNew(link) && !isCollected(link))) return false;
-      if (ui.filter === "fav" && !link.favorite) return false;
       if (ui.filter === "collected" && !isCollected(link)) return false;
       if (ui.filter === "expired" && !expired) return false;
-      if (!query) return true;
-      return [link.title, link.url, link.notes, link.tag].filter(Boolean).join(" ").toLowerCase().includes(query);
+      return true;
     })
     .sort((a, b) => String(b.addedAt).localeCompare(String(a.addedAt)));
 }
@@ -258,7 +254,6 @@ function cardHtml(link) {
   const tag = TAGS.includes(link.tag) ? link.tag : "Prêmio";
   const expLabel = expiresLabel(link);
   const badges = [
-    `<span class="badge">${esc(tag)}</span>`,
     isNew(link) && !collected ? '<span class="badge new">Novo</span>' : "",
     expLabel ? `<span class="badge ${expired ? "warn" : "gold"}">${esc(expLabel)}</span>` : "",
     collected ? '<span class="badge ok">Já coletado</span>' : "",
@@ -275,9 +270,6 @@ function cardHtml(link) {
           <span class="dot-sep">${fmtRelative(link.addedAt)}</span>
         </div>
       </div>
-      <button class="fav-btn ${link.favorite ? "on" : ""}" data-act="fav" aria-label="Favoritar">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.3.9-4.5 4.3 1 6.2-5.5-3-5.5 3 1-6.2L3 9.5l6.3-.9L12 3Z"/></svg>
-      </button>
     </div>
     <div class="badges">${badges}</div>
     <div class="card-actions">
@@ -308,13 +300,7 @@ function renderList() {
   let text = isAdmin()
     ? "Compartilhe um post do Facebook para este app ou toque no + para adicionar um link de prêmio."
     : "Os links de prêmio aparecem aqui assim que forem publicados. Toque no ícone de sincronizar para atualizar.";
-  if (ui.query) {
-    title = "Nada encontrado";
-    text = `Nenhum link corresponde a “${ui.query}”.`;
-  } else if (ui.filter === "fav") {
-    title = "Sem favoritos ainda";
-    text = "Toque na estrela de um link para guardar os melhores aqui.";
-  } else if (ui.filter === "collected") {
+  if (ui.filter === "collected") {
     title = "Nada coletado ainda";
     text = "Marque um link com o ✓ quando você coletar o prêmio; fica salvo neste aparelho.";
   } else if (ui.filter === "expired") {
@@ -421,8 +407,6 @@ async function deriveHash(password, saltHex, iterations) {
 function openAdminSheet() {
   $("#adminUser").value = "";
   $("#adminPassword").value = "";
-  $("#adminLoginNote").textContent =
-    "O login é verificado pelo admin.json do repositório. Limpar os dados do site não cria um novo login.";
   openSheet("adminSheet");
   setTimeout(() => $("#adminUser").focus(), 250);
 }
@@ -786,19 +770,6 @@ function init() {
     toast("Marcações de coletado apagadas");
   });
 
-  $("#searchInput").addEventListener("input", (event) => {
-    ui.query = event.target.value;
-    $("#clearSearch").classList.toggle("hidden", !ui.query);
-    renderList();
-  });
-
-  $("#clearSearch").addEventListener("click", () => {
-    ui.query = "";
-    $("#searchInput").value = "";
-    $("#clearSearch").classList.add("hidden");
-    renderList();
-  });
-
   $("#filterChips").addEventListener("click", (event) => {
     const chip = event.target.closest("[data-filter]");
     if (!chip) return;
@@ -823,12 +794,6 @@ function init() {
       const key = collectedKey(link);
       if (state.settings.collected[key]) delete state.settings.collected[key];
       else state.settings.collected[key] = new Date().toISOString();
-      save();
-      renderAll();
-    }
-    if (action === "fav") {
-      link.favorite = !link.favorite;
-      link.updatedAt = new Date().toISOString();
       save();
       renderAll();
     }
