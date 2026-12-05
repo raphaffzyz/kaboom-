@@ -8,15 +8,18 @@ const FILTERS = [
   { id: "all", label: "Todos" },
   { id: "new", label: "Novos" },
   { id: "fav", label: "Favoritos" },
-  { id: "claimed", label: "Resgatados" },
+  { id: "collected", label: "Coletados" },
   { id: "expired", label: "Expirados" },
 ];
 
 const DEFAULT_SETTINGS = {
-  gameName: "Meu Jogo",
+  gameName: "Coin Master",
   autoPull: true,
   lastPull: null,
   lastPush: null,
+  mode: "public",
+  adminPinHash: "",
+  collected: {},
   github: {
     rawUrl: "https://raw.githubusercontent.com/raphaffzyz/kaboom-/main/links.json",
     owner: "raphaffzyz",
@@ -29,6 +32,9 @@ const DEFAULT_SETTINGS = {
 
 const ui = { view: "links", filter: "all", query: "", editingId: null, menuId: null, busy: false };
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
+const isAdmin = () => state.settings.mode === "admin";
+const collectedKey = (link) => normalizeUrl(link.url);
+const isCollected = (link) => !!state.settings.collected[collectedKey(link)];
 
 function loadState() {
   try {
@@ -207,13 +213,13 @@ function renderGameName() {
 }
 
 function renderStats() {
-  const active = state.links.filter((l) => l.status !== "claimed" && !isExpired(l)).length;
-  const fresh = state.links.filter((l) => isNew(l) && l.status !== "claimed").length;
-  const claimed = state.links.filter((l) => l.status === "claimed").length;
+  const active = state.links.filter((l) => !isCollected(l) && !isExpired(l)).length;
+  const fresh = state.links.filter((l) => isNew(l) && !isCollected(l)).length;
+  const collected = state.links.filter((l) => isCollected(l)).length;
   $("#stats").innerHTML = `
     <div class="stat"><strong>${active}</strong><span>Ativos</span></div>
     <div class="stat hot"><strong>${fresh}</strong><span>Novos</span></div>
-    <div class="stat ok"><strong>${claimed}</strong><span>Resgatados</span></div>`;
+    <div class="stat ok"><strong>${collected}</strong><span>Coletados</span></div>`;
 }
 
 function renderChips() {
@@ -228,9 +234,9 @@ function filteredLinks() {
   return state.links
     .filter((link) => {
       const expired = isExpired(link);
-      if (ui.filter === "new" && !(isNew(link) && link.status !== "claimed")) return false;
+      if (ui.filter === "new" && !(isNew(link) && !isCollected(link))) return false;
       if (ui.filter === "fav" && !link.favorite) return false;
-      if (ui.filter === "claimed" && link.status !== "claimed") return false;
+      if (ui.filter === "collected" && !isCollected(link)) return false;
       if (ui.filter === "expired" && !expired) return false;
       if (!query) return true;
       return [link.title, link.url, link.notes, link.tag].filter(Boolean).join(" ").toLowerCase().includes(query);
@@ -240,18 +246,19 @@ function filteredLinks() {
 
 function cardHtml(link) {
   const expired = isExpired(link);
-  const claimed = link.status === "claimed";
+  const collected = isCollected(link);
+  const admin = isAdmin();
   const tag = TAGS.includes(link.tag) ? link.tag : "Prêmio";
   const expLabel = expiresLabel(link);
   const badges = [
     `<span class="badge">${esc(tag)}</span>`,
-    isNew(link) && !claimed ? '<span class="badge new">Novo</span>' : "",
+    isNew(link) && !collected ? '<span class="badge new">Novo</span>' : "",
     expLabel ? `<span class="badge ${expired ? "warn" : "gold"}">${esc(expLabel)}</span>` : "",
-    claimed ? '<span class="badge ok">Resgatado</span>' : "",
+    collected ? '<span class="badge ok">Já coletado</span>' : "",
   ].join("");
 
   return `
-  <article class="link-card ${claimed ? "claimed" : ""} ${expired ? "expired" : ""}" data-id="${esc(link.id)}">
+  <article class="link-card ${collected ? "is-collected" : ""} ${expired ? "expired" : ""}" data-id="${esc(link.id)}">
     <div class="card-top">
       <div class="reward-tile ${slug(tag)}">${TAG_ICONS[tag] || "🔗"}</div>
       <div class="card-titles">
@@ -267,16 +274,16 @@ function cardHtml(link) {
     </div>
     <div class="badges">${badges}</div>
     <div class="card-actions">
-      <button class="btn primary grow" data-act="open">Abrir link</button>
+      <button class="btn ${collected ? "collected" : "primary"} grow" data-act="open">${collected ? "Já coletado" : "Abrir link"}</button>
       <button class="btn icon soft" data-act="copy" aria-label="Copiar link">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
       </button>
-      <button class="btn icon soft" data-act="claimed" aria-label="${claimed ? "Marcar como não resgatado" : "Marcar como resgatado"}">
+      <button class="btn icon ${collected ? "on" : "soft"}" data-act="collected" aria-label="${collected ? "Desmarcar coletado" : "Marcar como coletado"}">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>
       </button>
-      <button class="btn icon soft" data-act="menu" aria-label="Mais ações">
+      ${admin ? `<button class="btn icon soft" data-act="menu" aria-label="Mais ações">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-      </button>
+      </button>` : ""}
     </div>
   </article>`;
 }
@@ -291,16 +298,18 @@ function renderList() {
     return;
   }
   let title = "Nenhum link por aqui";
-  let text = "Compartilhe um post do Facebook para este app ou toque no + para adicionar um link de prêmio.";
+  let text = isAdmin()
+    ? "Compartilhe um post do Facebook para este app ou toque no + para adicionar um link de prêmio."
+    : "Os links de prêmio aparecem aqui assim que forem publicados. Toque no ícone de sincronizar para atualizar.";
   if (ui.query) {
     title = "Nada encontrado";
     text = `Nenhum link corresponde a “${ui.query}”.`;
   } else if (ui.filter === "fav") {
     title = "Sem favoritos ainda";
     text = "Toque na estrela de um link para guardar os melhores aqui.";
-  } else if (ui.filter === "claimed") {
-    title = "Nada resgatado ainda";
-    text = "Use o ✓ de um link quando você já tiver pegado o prêmio.";
+  } else if (ui.filter === "collected") {
+    title = "Nada coletado ainda";
+    text = "Marque um link com o ✓ quando você coletar o prêmio; fica salvo neste aparelho.";
   } else if (ui.filter === "expired") {
     title = "Nenhum link expirado";
     text = "Os links com validade vencida aparecem aqui.";
@@ -313,7 +322,13 @@ function renderList() {
   empty.classList.remove("hidden");
 }
 
+function applyMode() {
+  document.body.classList.toggle("admin-mode", isAdmin());
+  if (!isAdmin() && ui.view !== "links") setView("links");
+}
+
 function renderAll() {
+  applyMode();
   renderGameName();
   renderStats();
   renderChips();
@@ -356,6 +371,49 @@ function openActions(id) {
   del.classList.remove("confirm");
   del.textContent = "Excluir";
   openSheet("actionsSheet");
+}
+
+async function hashPin(pin) {
+  const data = new TextEncoder().encode("linkloot-pin-v1:" + pin);
+  if (crypto.subtle) {
+    const digest = await crypto.subtle.digest("SHA-256", data);
+    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  let hash = 0;
+  for (const byte of data) hash = (hash * 31 + byte) >>> 0;
+  return "fallback-" + hash.toString(16);
+}
+
+function openAdminSheet() {
+  const hasPin = !!state.settings.adminPinHash;
+  $("#adminSheetTitle").textContent = hasPin ? "Entrar como admin" : "Criar PIN de admin";
+  $("#adminPinBtn").textContent = hasPin ? "Entrar" : "Criar e entrar";
+  $("#adminPinNote").textContent = hasPin
+    ? "Esqueceu o PIN? Limpe os dados do site no navegador (apaga favoritos e coletados deste aparelho)."
+    : "O PIN protege a interface neste aparelho. A proteção real dos links é o token do GitHub.";
+  $("#adminPin").value = "";
+  openSheet("adminSheet");
+  setTimeout(() => $("#adminPin").focus(), 250);
+}
+
+async function submitAdminPin() {
+  const pin = $("#adminPin").value.trim();
+  if (pin.length < 4) {
+    toast("Use pelo menos 4 dígitos");
+    return;
+  }
+  const hash = await hashPin(pin);
+  if (!state.settings.adminPinHash) {
+    state.settings.adminPinHash = hash;
+  } else if (hash !== state.settings.adminPinHash) {
+    toast("PIN incorreto");
+    return;
+  }
+  state.settings.mode = "admin";
+  save();
+  closeSheets();
+  renderAll();
+  toast("Modo admin ativado");
 }
 
 let toastTimer;
@@ -529,6 +587,7 @@ function renderSyncStatus() {
 }
 
 function setView(view) {
+  if (!isAdmin() && view !== "links") return;
   ui.view = view;
   $$(".view").forEach((element) => element.classList.toggle("hidden", element.id !== "view-" + view));
   $$(".tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.view === view));
@@ -554,6 +613,7 @@ function exportBackup() {
     updatedAt: new Date().toISOString(),
     game: state.settings.gameName,
     links: state.links,
+    collected: state.settings.collected,
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const anchor = document.createElement("a");
@@ -583,6 +643,9 @@ function importBackup(file) {
         } else if (String(item.updatedAt) > String(existing.updatedAt || "")) {
           Object.assign(existing, item, { id: existing.id });
         }
+      }
+      if (data.collected && typeof data.collected === "object" && !Array.isArray(data.collected)) {
+        state.settings.collected = { ...state.settings.collected, ...data.collected };
       }
       save();
       renderAll();
@@ -650,6 +713,40 @@ function init() {
     if (event.key === "Escape") closeSheets();
   });
 
+  let brandTaps = 0;
+  let brandTimer;
+  $(".brand").addEventListener("click", () => {
+    brandTaps++;
+    clearTimeout(brandTimer);
+    brandTimer = setTimeout(() => (brandTaps = 0), 1200);
+    if (brandTaps >= 5) {
+      brandTaps = 0;
+      openAdminSheet();
+    }
+  });
+
+  $("#adminPinBtn").addEventListener("click", submitAdminPin);
+  $("#adminPin").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      submitAdminPin();
+    }
+  });
+
+  $("#exitAdminBtn").addEventListener("click", () => {
+    state.settings.mode = "public";
+    save();
+    renderAll();
+    toast("Modo público ativado");
+  });
+
+  $("#clearCollectedBtn").addEventListener("click", () => {
+    state.settings.collected = {};
+    save();
+    renderAll();
+    toast("Marcações de coletado apagadas");
+  });
+
   $("#searchInput").addEventListener("input", (event) => {
     ui.query = event.target.value;
     $("#clearSearch").classList.toggle("hidden", !ui.query);
@@ -680,9 +777,10 @@ function init() {
     const action = button.dataset.act;
     if (action === "open") window.open(link.url, "_blank", "noopener");
     if (action === "copy") copyText(link.url);
-    if (action === "claimed") {
-      link.status = link.status === "claimed" ? "active" : "claimed";
-      link.updatedAt = new Date().toISOString();
+    if (action === "collected") {
+      const key = collectedKey(link);
+      if (state.settings.collected[key]) delete state.settings.collected[key];
+      else state.settings.collected[key] = new Date().toISOString();
       save();
       renderAll();
     }
