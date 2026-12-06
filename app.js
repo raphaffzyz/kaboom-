@@ -25,12 +25,42 @@ const DEFAULT_SETTINGS = {
 };
 
 const ui = { view: "links", filter: "all", editingId: null, menuId: null, busy: false };
-const APP_BUILD = 6;
+const APP_BUILD = 7;
 const updateState = { links: false, app: false };
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
 const isAdmin = () => state.settings.mode === "admin";
 const collectedKey = (link) => normalizeUrl(link.url);
 const isCollected = (link) => !!state.settings.collected[collectedKey(link)];
+
+const rewardTabs = [];
+
+function openRewardLink(link) {
+  let tab = null;
+  try {
+    tab = window.open(link.url, "_blank");
+  } catch (error) {}
+  if (tab) {
+    try {
+      tab.opener = null;
+    } catch (error) {}
+    rewardTabs.push(tab);
+  }
+  markCollected(link);
+}
+
+function cleanupRewardTabs() {
+  for (let i = rewardTabs.length - 1; i >= 0; i--) {
+    const tab = rewardTabs[i];
+    if (!tab || tab.closed) {
+      rewardTabs.splice(i, 1);
+      continue;
+    }
+    try {
+      tab.close();
+      rewardTabs.splice(i, 1);
+    } catch (error) {}
+  }
+}
 
 function markCollected(link) {
   const key = collectedKey(link);
@@ -914,6 +944,10 @@ function init() {
     if (event.key === "Escape") closeSheets();
   });
 
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) cleanupRewardTabs();
+  });
+
 
   let brandTaps = 0;
   let brandTimer;
@@ -957,8 +991,7 @@ function init() {
     if (!link) return;
     const action = target.dataset.act;
     if (action === "open") {
-      window.open(link.url, "_blank", "noopener");
-      markCollected(link);
+      openRewardLink(link);
     }
     if (action === "copy") copyText(link.url);
     if (action === "collected") {
@@ -979,8 +1012,7 @@ function init() {
     if (!link) return;
     const action = button.dataset.action;
     if (action === "open") {
-      window.open(link.url, "_blank", "noopener");
-      markCollected(link);
+      openRewardLink(link);
       closeSheets();
     }
     if (action === "edit") {
