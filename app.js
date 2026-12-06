@@ -25,7 +25,7 @@ const DEFAULT_SETTINGS = {
 };
 
 const ui = { view: "links", filter: "all", editingId: null, menuId: null, busy: false };
-const APP_BUILD = 7;
+const APP_BUILD = 8;
 const updateState = { links: false, app: false };
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
 const isAdmin = () => state.settings.mode === "admin";
@@ -1166,6 +1166,16 @@ function init() {
     button.textContent = "Apagar todos os links";
     toast("Links apagados");
   });
+
+  const isIOS =
+    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  if (isIOS) {
+    $("#installHint").textContent = standalone
+      ? "Já instalado na tela inicial."
+      : "No Safari do iPhone: toque em Compartilhar (□↑) → “Adicionar à Tela de Início”.";
+  }
 
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
