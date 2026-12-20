@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T12:58:49.691933+00:00",
+  "updatedAt": "2026-12-20T08:00:22.568618+00:00",
   "game": "CM",
   "links": [
     {
@@ -1303,6 +1303,71 @@
       "origin": "auto",
       "addedAt": "2026-12-19T12:58:49.691933+00:00",
       "updatedAt": "2026-12-19T12:58:49.691933+00:00"
+    },
+    {
+      "id": "e58e58ce-c087-4a85-b660-5adb828b6311",
+      "url": "https://rewards.coinmaster.com/rewards/rewards.html?c=pe_FCBwLDnzW_20261220",
+      "title": "Coin Master · prêmio",
+      "notes": "Adicionado automaticamente pelo monitor.",
+      "tag": "Prêmio",
+      "expiresAt": "2026-12-23",
+      "status": "active",
+      "favorite": false,
+      "origin": "auto",
+      "addedAt": "2026-12-20T08:00:22.568618+00:00",
+      "updatedAt": "2026-12-20T08:00:22.568618+00:00"
+    },
+    {
+      "id": "a909eea4-4771-4b35-9b6e-fda9509f0af5",
+      "url": "https://rewards.coinmaster.com/rewards/rewards.html?c=pe_FCBnQUEPG_20261220",
+      "title": "Coin Master · prêmio",
+      "notes": "Adicionado automaticamente pelo monitor.",
+      "tag": "Prêmio",
+      "expiresAt": "2026-12-23",
+      "status": "active",
+      "favorite": false,
+      "origin": "auto",
+      "addedAt": "2026-12-20T08:00:22.568618+00:00",
+      "updatedAt": "2026-12-20T08:00:22.568618+00:00"
+    },
+    {
+      "id": "02daf690-3706-43b8-9974-d49c06024a62",
+      "url": "https://rewards.coinmaster.com/rewards/rewards.html?c=pe_CHATBUHxZlR_20261220",
+      "title": "Coin Master · prêmio",
+      "notes": "Adicionado automaticamente pelo monitor.",
+      "tag": "Prêmio",
+      "expiresAt": "2026-12-23",
+      "status": "active",
+      "favorite": false,
+      "origin": "auto",
+      "addedAt": "2026-12-20T08:00:22.568618+00:00",
+      "updatedAt": "2026-12-20T08:00:22.568618+00:00"
+    },
+    {
+      "id": "5909993a-dc01-4071-95ae-a166d19db53a",
+      "url": "https://rewards.coinmaster.com/rewards/rewards.html?c=pe_WATSDkiyME_20261220",
+      "title": "Coin Master · prêmio",
+      "notes": "Adicionado automaticamente pelo monitor.",
+      "tag": "Prêmio",
+      "expiresAt": "2026-12-23",
+      "status": "active",
+      "favorite": false,
+      "origin": "auto",
+      "addedAt": "2026-12-20T08:00:22.568618+00:00",
+      "updatedAt": "2026-12-20T08:00:22.568618+00:00"
+    },
+    {
+      "id": "7b94dc09-328d-4111-b7b2-6b604bc4cc76",
+      "url": "https://rewards.coinmaster.com/rewards/rewards.html?af_xp=social&af_force_deeplink=true&deep_link_value=coinmaster%3A%2F%2F&deep_link_sub1=promotions&c=pe_HELPEyMbpo_20261220&pid=Reward+link",
+      "title": "Coin Master · prêmio",
+      "notes": "Adicionado automaticamente pelo monitor.",
+      "tag": "Prêmio",
+      "expiresAt": "2026-12-23",
+      "status": "active",
+      "favorite": false,
+      "origin": "auto",
+      "addedAt": "2026-12-20T08:00:22.568618+00:00",
+      "updatedAt": "2026-12-20T08:00:22.568618+00:00"
     }
   ]
 }
