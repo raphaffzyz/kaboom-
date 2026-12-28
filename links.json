@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T10:40:50.689822+00:00",
+  "updatedAt": "2026-12-28T21:10:04.884884+00:00",
   "game": "CM",
   "links": [
     {
@@ -1979,6 +1979,19 @@
       "origin": "auto",
       "addedAt": "2026-12-28T10:40:50.689822+00:00",
       "updatedAt": "2026-12-28T10:40:50.689822+00:00"
+    },
+    {
+      "id": "df4da14f-f2e8-414e-9ea0-64f1e0437ed7",
+      "url": "https://rewards.coinmaster.com/rewards/rewards.html?af_force_deeplink=true&pid=Reward+link&c=pe_EMAILRcFErz_20261227&af_xp=social&deep_link_sub1=promotions&deep_link_value=coinmaster%3A%2F%2F",
+      "title": "Coin Master · prêmio",
+      "notes": "Adicionado automaticamente pelo monitor.",
+      "tag": "Prêmio",
+      "expiresAt": "2026-12-30",
+      "status": "active",
+      "favorite": false,
+      "origin": "auto",
+      "addedAt": "2026-12-28T21:10:04.884884+00:00",
+      "updatedAt": "2026-12-28T21:10:04.884884+00:00"
     }
   ]
 }
